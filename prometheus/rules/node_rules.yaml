@@ -1,0 +1,153 @@
+groups:
+  - name: node_alerts
+    interval: 30s
+    rules:
+      # High CPU Usage
+      - alert: HighCPUUsage
+        expr: 100 - (avg by(instance) (irate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 80
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High CPU usage on {{ $labels.instance }}"
+          description: "CPU usage is above 80% (current value: {{ $value }}%)"
+
+      # Critical CPU Usage
+      - alert: CriticalCPUUsage
+        expr: 100 - (avg by(instance) (irate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 95
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Critical CPU usage on {{ $labels.instance }}"
+          description: "CPU usage is above 95% (current value: {{ $value }}%)"
+
+      # High Memory Usage
+      - alert: HighMemoryUsage
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High memory usage on {{ $labels.instance }}"
+          description: "Memory usage is above 85% (current value: {{ $value | humanizePercentage }})"
+
+      # Critical Memory Usage
+      - alert: CriticalMemoryUsage
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 95
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Critical memory usage on {{ $labels.instance }}"
+          description: "Memory usage is above 95% (current value: {{ $value | humanizePercentage }})"
+
+      # Low Disk Space
+      - alert: LowDiskSpace
+        expr: (node_filesystem_avail_bytes{mountpoint!="/boot",fstype!="rootfs"} / node_filesystem_size_bytes{mountpoint!="/boot",fstype!="rootfs"}) * 100 < 15
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Low disk space on {{ $labels.instance }}"
+          description: "Disk space is below 15% on {{ $labels.mountpoint }} (available: {{ $value | humanizePercentage }})"
+
+      # Critical Disk Space
+      - alert: CriticalDiskSpace
+        expr: (node_filesystem_avail_bytes{mountpoint!="/boot",fstype!="rootfs"} / node_filesystem_size_bytes{mountpoint!="/boot",fstype!="rootfs"}) * 100 < 5
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Critical disk space on {{ $labels.instance }}"
+          description: "Disk space is below 5% on {{ $labels.mountpoint }} (available: {{ $value | humanizePercentage }})"
+
+      # High System Load
+      - alert: HighSystemLoad
+        expr: node_load1 > count by(instance) (node_cpu_seconds_total{mode="idle"}) * 1.5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High system load on {{ $labels.instance }}"
+          description: "System load (1m) is {{ $value }}, which is 1.5x the number of CPU cores"
+
+      # Critical System Load
+      - alert: CriticalSystemLoad
+        expr: node_load1 > count by(instance) (node_cpu_seconds_total{mode="idle"}) * 2
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Critical system load on {{ $labels.instance }}"
+          description: "System load (1m) is {{ $value }}, which is 2x the number of CPU cores"
+
+      # High Disk I/O
+      - alert: HighDiskIO
+        expr: rate(node_disk_io_time_seconds_total[5m]) > 0.9
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High disk I/O on {{ $labels.instance }}"
+          description: "Disk I/O utilization is above 90% on {{ $labels.device }} (current: {{ $value | humanizePercentage }})"
+
+      # High File Descriptor Usage
+      - alert: HighFileDescriptorUsage
+        expr: (node_filefd_allocated / node_filefd_maximum) * 100 > 80
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High file descriptor usage on {{ $labels.instance }}"
+          description: "File descriptor usage is above 80% (current: {{ $value | humanizePercentage }})"
+
+      # Node Exporter Down
+      - alert: NodeExporterDown
+        expr: up{job="node"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Node exporter is down on {{ $labels.instance }}"
+          description: "Node exporter has been down for more than 1 minute"
+
+      # High Network Receive Errors
+      - alert: HighNetworkReceiveErrors
+        expr: rate(node_network_receive_errs_total[5m]) > 10
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High network receive errors on {{ $labels.instance }}"
+          description: "Network interface {{ $labels.device }} is experiencing receive errors ({{ $value }} errors/sec)"
+
+      # High Network Transmit Errors
+      - alert: HighNetworkTransmitErrors
+        expr: rate(node_network_transmit_errs_total[5m]) > 10
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High network transmit errors on {{ $labels.instance }}"
+          description: "Network interface {{ $labels.device }} is experiencing transmit errors ({{ $value }} errors/sec)"
+
+      # High Inode Usage
+      - alert: HighInodeUsage
+        expr: (1 - (node_filesystem_files_free{mountpoint!="/boot",fstype!="rootfs"} / node_filesystem_files{mountpoint!="/boot",fstype!="rootfs"})) * 100 > 80
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High inode usage on {{ $labels.instance }}"
+          description: "Inode usage is above 80% on {{ $labels.mountpoint }} (current: {{ $value | humanizePercentage }})"
+
+      # System Uptime Low (potential recent restart)
+      - alert: SystemRecentlyRestarted
+        expr: (time() - node_boot_time_seconds) < 300
+        labels:
+          severity: info
+        annotations:
+          summary: "System recently restarted on {{ $labels.instance }}"
+          description: "System has been up for less than 5 minutes (uptime: {{ $value | humanizeDuration }})"
+
